@@ -29,7 +29,7 @@
       'sort' => \contacts\contact_sort_name($contact),
       'display' => \contacts\contact_listing_name($contact),
       'tags' => str_explode($contact['tag_ids']),
-      'incomplete' => !$contact['emails'] || !$contact['family_name'] || !$contact['tag_ids'],
+      'incomplete' => !$contact['emails'] || !($contact['family_name'] || $contact['legal_name']) || !$contact['tag_ids'],
       'search' => [
         'fuzzy' => str_implode(" ", [$contact['first_name'], $contact['middle_name'],
           $contact['legal_infix'], $contact['legal_name'], $contact['family_infix'],
