@@ -7,10 +7,12 @@
 
   $kinds = [];
   $fields = [];
+  $incomplete = false;
 
   foreach($selectors as [$key, $value]) {
     if($key == "is" && $value == "person") { $kinds['person'] = true; continue; }
     if($key == "is" && $value == "org") { $kinds['org'] = true; continue; }
+    if($key == "is" && $value == "incomplete") { $incomplete = true; continue; }
 
     // Unrecognised selectors should be ignored
     if(in_array($key, ['org', 'phone', 'email'])) $fields[] = [$key, $value];
@@ -27,6 +29,7 @@
       'sort' => \contacts\contact_sort_name($contact),
       'display' => \contacts\contact_listing_name($contact),
       'tags' => str_explode($contact['tag_ids']),
+      'incomplete' => !$contact['emails'] || !$contact['family_name'] || !$contact['tag_ids'],
       'search' => [
         'fuzzy' => str_implode(" ", [$contact['first_name'], $contact['middle_name'],
           $contact['legal_infix'], $contact['legal_name'], $contact['family_infix'],
@@ -46,6 +49,7 @@
       'sort' => $organisation['display_name'],
       'display' => $organisation['display_name'],
       'tags' => str_explode($organisation['tag_ids']),
+      'incomplete' => !$organisation['emails'] || !$organisation['tag_ids'],
       'search' => [
         'fuzzy' => str_implode(" ", [$organisation['display_name'],
           $organisation['legal_name'], $organisation['note'],
@@ -57,7 +61,8 @@
     ], \store\list_organisations()));
   }
 
-  $rows = array_filter($rows, function($row) use ($tags, $terms, $fields) {
+  $rows = array_filter($rows, function($row) use ($tags, $terms, $fields, $incomplete) {
+    if($incomplete && !$row['incomplete']) return false;
     if($tags && array_diff($tags, $row['tags'])) return false;
     if(!str_contains_terms($row['search']['fuzzy'], $terms)) return false;
 
